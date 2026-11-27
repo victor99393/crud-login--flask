@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ "Editar usuário" if alvo else "Novo usuário" }} - FitnessFY
+{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/crud.css') }}"
+>
+{% endblock %}
+
+{% block content %}
+
+<section class="crud-page">
+
+    <header class="crud-header">
+
+        <span class="crud-label">ÁREA ADMINISTRATIVA</span>
+
+        <h1>{{ "Editar usuário" if alvo else "Novo usuário" }}</h1>
+
+    </header>
+
+    <form
+        method="POST"
+        {% if alvo %}
+        action="{{ url_for('admin_editar_usuario', user_id=alvo.id) }}"
+        {% else %}
+        action="{{ url_for('admin_novo_usuario') }}"
+        enctype="multipart/form-data"
+        {% endif %}
+        class="crud-card crud-form"
+    >
+
+        {% if erro %}
+        <p class="form-error" role="alert">{{ erro }}</p>
+        {% endif %}
+
+        <div class="form-grid">
+
+            <label class="field field-wide">
+                Nome
+                <input
+                    type="text"
+                    name="nome"
+                    value="{{ form.get('nome', '') }}"
+                    maxlength="80"
+                    required
+                >
+            </label>
+
+            <label class="field field-wide">
+                Usuário / E-mail
+                <input
+                    type="email"
+                    name="email"
+                    value="{{ form.get('email', '') }}"
+                    maxlength="120"
+                    required
+                >
+            </label>
+
+            <label class="field field-wide">
+                Função
+                <select
+                    name="funcao"
+                    {% if alvo and alvo.id == session.get('user_id') %}disabled{% endif %}
+                >
+                    <option
+                        value="comum"
+                        {% if form.get('funcao', 'comum') == 'comum' %}selected{% endif %}
+                    >Comum</option>
+                    <option
+                        value="admin"
+                        {% if form.get('funcao') == 'admin' %}selected{% endif %}
+                    >Admin</option>
+                </select>
+            </label>
+
+            {% if alvo %}
+
+            <label class="field field-wide">
+                Nova senha (deixe em branco para manter)
+                <input
+                    type="password"
+                    name="nova_senha"
+                    minlength="6"
+                    autocomplete="new-password"
+                >
+            </label>
+
+            <label class="field field-wide">
+                Data de cadastro (somente leitura)
+                <input
+                    type="text"
+                    value="{{ alvo.data_cadastro }}"
+                    disabled
+                >
+            </label>
+
+            {% else %}
+
+            <label class="field">
+                Senha
+                <input
+                    type="password"
+                    name="senha"
+                    minlength="6"
+                    autocomplete="new-password"
+                    required
+                >
+            </label>
+
+            <label class="field">
+                Confirmar senha
+                <input
+                    type="password"
+                    name="confirmar_senha"
+                    minlength="6"
+                    autocomplete="new-password"
+                    required
+                >
+            </label>
+
+            <label class="field field-wide">
+                Foto de perfil (opcional)
+                <input
+                    type="file"
+                    name="foto"
+                    accept="image/png,image/jpeg,image/gif,image/webp"
+                >
+            </label>
+
+            {% endif %}
+
+        </div>
+
+        <div class="form-actions">
+
+            <button
+                type="submit"
+                class="primary-button"
+            >
+                Salvar
+            </button>
+
+            <a
+                class="ghost-button"
+                href="{{ url_for('admin_dashboard') }}"
+            >
+                Cancelar
+            </a>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

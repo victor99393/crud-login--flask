@@ -1,0 +1,186 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    color: #ffffff;
+
+    background:
+        radial-gradient(
+            circle at top,
+            #003c36 0%,
+            #001f1c 35%,
+            #000807 70%,
+            #000000 100%
+        );
+
+    overflow-x: hidden;
+}
+
+
+/* HEADER */
+
+header {
+    position: relative;
+    width: 100%;
+    z-index: 10;
+}
+
+header nav {
+    width: 100%;
+
+    display: flex;
+    flex-wrap: wrap;
+
+    justify-content: center;
+    align-items: center;
+
+    gap: 30px;
+
+    padding: 18px 20px;
+}
+
+header nav a {
+    color: #bcecf5;
+
+    text-decoration: none;
+
+    font-size: 16px;
+
+    font-weight: 600;
+
+    transition:
+        color 0.2s ease,
+        opacity 0.2s ease;
+}
+
+header nav a:hover {
+    color: #ffffff;
+    opacity: 0.85;
+}
+
+
+/* MAIN */
+
+main {
+    width: 100%;
+
+    min-height:
+        calc(100vh - 120px);
+}
+
+
+/* FOOTER */
+
+footer {
+    width: 100%;
+
+    padding: 20px;
+
+    text-align: center;
+
+    color: #687679;
+
+    font-size: 13px;
+
+    background:
+        rgba(0, 0, 0, 0.25);
+}
+
+
+/* LINKS */
+
+a {
+    color: #bcecf5;
+}
+
+a:hover {
+    color: #ffffff;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 500px) {
+
+    header nav {
+        gap: 8px 16px;
+        padding: 15px 12px;
+    }
+
+    header nav a {
+        font-size: 14px;
+    }
+
+}
+
+/* ==========================================================
+   AVISOS (flash)
+   ========================================================== */
+
+.flash {
+    width: min(720px, calc(100% - 40px));
+    margin: 18px auto 0;
+    padding: 12px 16px;
+
+    border-radius: 12px;
+
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.flash-ok {
+    color: #9ff3df;
+    background: rgba(0, 198, 167, 0.10);
+    border: 1px solid rgba(0, 198, 167, 0.30);
+}
+
+.flash-erro {
+    color: #ffb4b4;
+    background: rgba(255, 60, 60, 0.10);
+    border: 1px solid rgba(255, 80, 80, 0.30);
+}
+
+
+/* ==========================================================
+   SELO DE FUNÇÃO (comum | admin)
+   ========================================================== */
+
+.role-badge {
+    display: inline-block;
+
+    margin-left: 8px;
+    padding: 2px 10px;
+
+    border-radius: 999px;
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.role-comum {
+    color: #70d9cc;
+    background: rgba(112, 217, 204, 0.12);
+}
+
+.role-admin {
+    color: #f5c542;
+    background: rgba(245, 197, 66, 0.14);
+}

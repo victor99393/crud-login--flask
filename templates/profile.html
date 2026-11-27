@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Meu Perfil - FitnessFY
+{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/profile.css') }}"
+>
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/crud.css') }}"
+>
+{% endblock %}
+
+{% block content %}
+
+<section id="profile-page">
+
+    <!-- CABEÇALHO -->
+    <section id="profile-header">
+
+        <div id="profile-avatar">
+            <img
+                src="{{ url_foto(usuario) }}"
+                alt="Foto de {{ usuario.nome }}"
+            >
+        </div>
+
+        <div id="profile-heading">
+
+            <p id="profile-label">
+                MEU PERFIL
+                <span class="role-badge role-{{ usuario.funcao }}">
+                    {{ usuario.funcao }}
+                </span>
+            </p>
+
+            <h1>
+                Olá, {{ usuario.nome }}!
+            </h1>
+
+            <p id="profile-email">
+                {{ usuario.email }}
+            </p>
+
+        </div>
+
+        <a
+            href="{{ url_for('logout') }}"
+            id="logout-button"
+        >
+            Sair
+        </a>
+
+    </section>
+
+
+    <section id="profile-content">
+
+        <!-- INFORMAÇÕES PESSOAIS -->
+        <article class="profile-card">
+
+            <div class="card-header">
+
+                <div class="card-icon">👤</div>
+
+                <div>
+                    <h2>Informações pessoais</h2>
+                    <p>Seus principais dados</p>
+                </div>
+
+            </div>
+
+            <div id="personal-info">
+
+                <div class="info-item">
+                    <span class="info-label">Nome</span>
+                    <strong>{{ usuario.nome }}</strong>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">E-mail</span>
+                    <strong>{{ usuario.email }}</strong>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">Idade</span>
+                    <strong>{{ usuario.idade ~ ' anos' if usuario.idade else '—' }}</strong>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">Sexo</span>
+                    <strong>{{ usuario.sexo|capitalize if usuario.sexo else "Não informado" }}</strong>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">Membro desde</span>
+                    <strong>{{ usuario.data_cadastro }}</strong>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">Função</span>
+                    <strong>{{ usuario.funcao|capitalize }}</strong>
+                </div>
+
+            </div>
+
+            <div class="card-actions">
+
+                <a
+                    class="ghost-button"
+                    href="{{ url_for('editar_perfil') }}"
+                >
+                    Editar perfil
+                </a>
+
+            </div>
+
+        </article>
+
+
+        <!-- DADOS FÍSICOS / IMC -->
+        <article class="profile-card">
+
+            <div class="card-header">
+
+                <div class="card-icon">📊</div>
+
+                <div>
+                    <h2>Dados físicos</h2>
+                    <p>Acompanhe suas medidas</p>
+                </div>
+
+            </div>
+
+            <div id="physical-data">
+
+                <div class="physical-item">
+                    <span>Peso</span>
+                    <strong>{{ usuario.peso ~ ' kg' if usuario.peso else '—' }}</strong>
+                </div>
+
+                <div class="physical-item">
+                    <span>Altura</span>
+                    <strong>{{ usuario.altura ~ ' m' if usuario.altura else '—' }}</strong>
+                </div>
+
+                <div class="physical-item">
+                    <span>IMC</span>
+                    <strong>
+                        {% if usuario.imc %}
+                            {{ usuario.imc }}
+                        {% else %}
+                            Não calculado
+                        {% endif %}
+                    </strong>
+                </div>
+
+            </div>
+
+            {% if classificacao %}
+            <p class="imc-class">
+                Classificação: <strong>{{ classificacao }}</strong>
+            </p>
+            {% endif %}
+
+            <a
+                id="imc-button"
+                href="{{ url_for('imc_pagina') }}"
+            >
+                Calcular / alterar meu IMC
+                <span>→</span>
+            </a>
+
+        </article>
+
+
+        <!-- OBJETIVOS -->
+        <article
+            class="profile-card"
+            id="goals-card"
+        >
+
+            <div class="card-header">
+
+                <div class="card-icon">🎯</div>
+
+                <div>
+                    <h2>Seus objetivos</h2>
+                    <p>Cuide da sua saúde todos os dias</p>
+                </div>
+
+            </div>
+
+            <div id="goals-list">
+
+                <div class="goal">
+                    <span class="goal-check">✓</span>
+                    <div>
+                        <strong>Acompanhar meu IMC</strong>
+                        <p>Consulte regularmente seus indicadores.</p>
+                    </div>
+                </div>
+
+                <div class="goal">
+                    <span class="goal-check">✓</span>
+                    <div>
+                        <strong>Manter uma rotina saudável</strong>
+                        <p>Cuide da alimentação e pratique atividades físicas.</p>
+                    </div>
+                </div>
+
+                <div class="goal">
+                    <span class="goal-check">✓</span>
+                    <div>
+                        <strong>Acompanhar meu progresso</strong>
+                        <p>Observe suas informações ao longo do tempo.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </article>
+
+
+        <!-- SESSÃO -->
+        <article
+            class="profile-card"
+            id="session-card"
+        >
+
+            <div class="card-header">
+
+                <div class="card-icon">🍪</div>
+
+                <div>
+                    <h2>Sua sessão</h2>
+                    <p>O que o site guardou neste navegador</p>
+                </div>
+
+            </div>
+
+            <div id="session-info">
+
+                <div class="info-item">
+                    <span class="info-label">Tipo de sessão</span>
+                    <strong>
+                        {% if sessao_permanente %}
+                            Permanente ({{ dias_sessao }} dias)
+                        {% else %}
+                            Temporária
+                        {% endif %}
+                    </strong>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">Função na sessão</span>
+                    <strong>{{ session.get('funcao') }}</strong>
+                </div>
+
+            </div>
+
+            <div id="session-actions">
+
+                {% if session.get('funcao') == 'admin' %}
+                <a
+                    class="ghost-button"
+                    href="{{ url_for('admin_dashboard') }}"
+                >
+                    Gerenciar usuários
+                </a>
+                {% endif %}
+
+                <a href="{{ url_for('sessao') }}">
+                    Ver como a sessão funciona →
+                </a>
+
+            </div>
+
+        </article>
+
+    </section>
+
+</section>
+
+{% endblock %}

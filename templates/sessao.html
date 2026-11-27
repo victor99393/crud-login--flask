@@ -1,0 +1,691 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Sessão - FitnessFY
+{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/sessao.css') }}"
+>
+{% endblock %}
+
+{% block content %}
+
+<section id="session-page">
+
+    <!-- ====================================================
+         AVISO DA ÚLTIMA OPERAÇÃO (flash)
+         ==================================================== -->
+
+    {% for categoria, aviso in avisos %}
+
+    <div
+        class="toast toast-{{ categoria }}"
+        role="status"
+    >
+
+        <button
+            type="button"
+            class="toast-close"
+            aria-label="Fechar aviso"
+        >
+            ×
+        </button>
+
+        <strong>{{ aviso.texto }}</strong>
+
+        {% if aviso.codigo %}
+        <code>{{ aviso.codigo }}</code>
+        {% endif %}
+
+    </div>
+
+    {% endfor %}
+
+
+    <!-- ====================================================
+         HERO
+         ==================================================== -->
+
+    <section id="session-hero">
+
+        <span class="section-label">
+            SESSÕES NO FLASK
+        </span>
+
+        <h1>
+            Como o site
+            <span>lembra de você.</span>
+        </h1>
+
+        <p>
+            O HTTP não tem memória. Esta página explica como o
+            FitnessFY usa <code>session</code> para manter seu login,
+            e deixa você mexer na sua própria sessão para ver tudo
+            acontecendo de verdade.
+        </p>
+
+    </section>
+
+
+    <!-- ====================================================
+         CONCEITOS
+         ==================================================== -->
+
+    <section class="session-block">
+
+        <span class="section-label">
+            CONCEITOS
+        </span>
+
+        <div id="concepts-grid">
+
+            <!-- Stateless + cookies -->
+            <article class="concept-card">
+
+                <span class="concept-icon">🔁</span>
+
+                <h2>Estado no HTTP (stateless) e cookies</h2>
+
+                <p>
+                    O HTTP é <strong>stateless</strong>: cada requisição é
+                    independente e o servidor não lembra da anterior. Sem
+                    ajuda, o site não saberia que quem abriu o perfil é a
+                    mesma pessoa que fez login um segundo antes.
+                </p>
+
+                <p>
+                    A solução são os <strong>cookies</strong>: pequenos
+                    textos que o servidor manda no cabeçalho
+                    <code>Set-Cookie</code>. O navegador os guarda e os
+                    devolve sozinho, no cabeçalho <code>Cookie</code>,
+                    em toda requisição ao mesmo site.
+                </p>
+
+                <pre class="snippet">Servidor  →  Set-Cookie: session=eyJ1c2VyX2lkIjoi...
+Navegador →  Cookie:     session=eyJ1c2VyX2lkIjoi...</pre>
+
+            </article>
+
+
+            <!-- Secret key -->
+            <article class="concept-card">
+
+                <span class="concept-icon">🔑</span>
+
+                <h2>Chave secreta (<code>app.secret_key</code>)</h2>
+
+                <p>
+                    É a chave que só o servidor conhece. O Flask a usa para
+                    <strong>assinar</strong> o cookie de sessão. Sem ela,
+                    usar <code>session</code> gera um erro.
+                </p>
+
+                <p>
+                    Se ela vazar, qualquer pessoa consegue forjar sessões
+                    (até se passar por outro usuário). Se ela mudar, todas
+                    as sessões existentes deixam de valer. Por isso ela não
+                    deve ir para o GitHub: aqui ela vem da variável de
+                    ambiente <code>SECRET_KEY</code> do arquivo <code>.env</code> (gerada
+                    com <code>secrets.token_hex(32)</code>, 64 caracteres
+                    aleatórios, e ignorada pelo Git).
+                </p>
+
+                <pre class="snippet">app.secret_key = obter_secret_key()
+# SECRET_KEY do .env
+# (secrets.token_hex(32))</pre>
+
+            </article>
+
+
+            <!-- Signing x encryption -->
+            <article class="concept-card">
+
+                <span class="concept-icon">✍️</span>
+
+                <h2>Assinatura (signing) × criptografia (encryption)</h2>
+
+                <div class="versus">
+
+                    <div>
+                        <strong>Assinatura</strong>
+                        <p>
+                            Garante que o cookie <em>não foi alterado</em>.
+                            O conteúdo continua legível. É o que o Flask faz.
+                        </p>
+                    </div>
+
+                    <div>
+                        <strong>Criptografia</strong>
+                        <p>
+                            <em>Esconde</em> o conteúdo: só quem tem a chave
+                            consegue ler. O Flask não faz isso por padrão.
+                        </p>
+                    </div>
+
+                </div>
+
+                <p class="concept-alert">
+                    Na prática: qualquer pessoa pode <em>ler</em> sua sessão
+                    (veja o cookie decodificado no laboratório, logo abaixo), mas ninguém pode
+                    <em>alterá-la</em> sem a chave secreta. Nunca guarde
+                    senhas ou dados sensíveis em <code>session</code>.
+                </p>
+
+            </article>
+
+
+            <!-- Session ID -->
+            <article class="concept-card">
+
+                <span class="concept-icon">🪪</span>
+
+                <h2>ID de sessão (session ID)</h2>
+
+                <p>
+                    É um identificador único e aleatório que representa uma
+                    sessão. Em sessões <strong>no servidor</strong> (por
+                    exemplo, com Flask-Session), o cookie guarda só esse ID e
+                    os dados ficam no servidor.
+                </p>
+
+                <p>
+                    O Flask puro usa sessão <strong>no cliente</strong>: os
+                    próprios dados vão dentro do cookie assinado, então ele
+                    não precisa de um ID. Para mostrar o conceito, o
+                    FitnessFY cria um na primeira requisição:
+                </p>
+
+                <pre class="snippet">if "sid" not in session:
+    session["sid"] = uuid.uuid4().hex</pre>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- ====================================================
+         LABORATÓRIO
+         ==================================================== -->
+
+    <section
+        class="session-block"
+        id="lab"
+    >
+
+        <span class="section-label">
+            LABORATÓRIO
+        </span>
+
+        <h2 class="block-title">
+            Mexa na sua sessão e veja o que muda
+        </h2>
+
+        <div id="lab-grid">
+
+            <!-- OPERAÇÕES -->
+            <div id="ops-column">
+
+                <article class="op-card">
+
+                    <h3>1. Atribuir valor</h3>
+
+                    <p>Cria (ou troca) uma variável de sessão.</p>
+
+                    <form
+                        action="{{ url_for('sessao_definir') }}"
+                        method="POST"
+                        class="op-form"
+                    >
+
+                        <input
+                            type="text"
+                            name="chave"
+                            placeholder="chave (ex.: cor)"
+                            maxlength="30"
+                            required
+                        >
+
+                        <input
+                            type="text"
+                            name="valor"
+                            placeholder="valor (ex.: azul)"
+                            maxlength="100"
+                        >
+
+                        <button type="submit">
+                            Atribuir
+                        </button>
+
+                    </form>
+
+                    <code class="op-code">session["chave"] = "valor"</code>
+
+                </article>
+
+
+                <article class="op-card">
+
+                    <h3>2. Ler valor</h3>
+
+                    <p>
+                        Consulta uma variável. <code>get()</code> devolve
+                        <code>None</code> se ela não existir.
+                    </p>
+
+                    <form
+                        action="{{ url_for('sessao_ler') }}"
+                        method="POST"
+                        class="op-form"
+                    >
+
+                        <input
+                            type="text"
+                            name="chave"
+                            placeholder="chave (ex.: cor)"
+                            maxlength="30"
+                            required
+                        >
+
+                        <button type="submit">
+                            Ler
+                        </button>
+
+                    </form>
+
+                    <code class="op-code">session.get("chave")</code>
+
+                </article>
+
+
+                <article class="op-card">
+
+                    <h3>3. Remover uma chave</h3>
+
+                    <p>
+                        Apaga só aquela variável; o resto da sessão
+                        (inclusive o login) continua.
+                    </p>
+
+                    <form
+                        action="{{ url_for('sessao_remover') }}"
+                        method="POST"
+                        class="op-form"
+                    >
+
+                        <input
+                            type="text"
+                            name="chave"
+                            placeholder="chave (ex.: cor)"
+                            maxlength="30"
+                            required
+                        >
+
+                        <button type="submit">
+                            Remover
+                        </button>
+
+                    </form>
+
+                    <code class="op-code">session.pop("chave", None)</code>
+
+                </article>
+
+
+                <article class="op-card op-card-danger">
+
+                    <h3>4. Limpar toda a sessão</h3>
+
+                    <p>
+                        Apaga <strong>tudo</strong>
+                        {% if nome %}
+                            e vai te deslogar, {{ nome }}.
+                        {% else %}
+                            (inclusive um login, se houvesse).
+                        {% endif %}
+                        Um novo ID de sessão será criado.
+                    </p>
+
+                    <form
+                        action="{{ url_for('sessao_limpar') }}"
+                        method="POST"
+                        class="op-form"
+                    >
+
+                        <button
+                            type="submit"
+                            class="danger"
+                        >
+                            Limpar sessão
+                        </button>
+
+                    </form>
+
+                    <code class="op-code">session.clear()</code>
+
+                </article>
+
+            </div>
+
+
+            <!-- PAINEL AO VIVO -->
+            <aside id="live-panel">
+
+                <h3>Sua sessão agora</h3>
+
+                <dl id="live-stats">
+
+                    <div>
+                        <dt>ID de sessão</dt>
+                        <dd class="mono">{{ sid }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Visitas a esta página</dt>
+                        <dd>{{ requisicoes }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Tipo</dt>
+                        <dd>
+                            {% if permanente %}
+                                Permanente (expira em {{ expira_em }})
+                            {% else %}
+                                Temporária (some ao fechar o navegador)
+                            {% endif %}
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt>Login</dt>
+                        <dd>
+                            {% if nome %}
+                                {{ nome }}
+                            {% else %}
+                                Ninguém logado
+                            {% endif %}
+                        </dd>
+                    </div>
+
+                </dl>
+
+
+                <h4>Conteúdo de <code>session</code></h4>
+
+                <pre class="json-box">{{ dados_json }}</pre>
+
+                {% if demo %}
+
+                <p class="chips-label">
+                    Suas chaves de demonstração (clique para preencher):
+                </p>
+
+                <div id="demo-chips">
+
+                    {% for chave, valor in demo %}
+
+                    <button
+                        type="button"
+                        class="chip"
+                        data-chave="{{ chave }}"
+                    >
+                        {{ chave }}
+                    </button>
+
+                    {% endfor %}
+
+                </div>
+
+                {% endif %}
+
+
+                <h4>O cookie <code>session</code></h4>
+
+                {% if cookie_decodificado %}
+
+                <p class="cookie-box">
+
+                    {% if cookie_decodificado.comprimido %}<span class="c-dot">.</span>{% endif %}<span class="c-payload">{{ cookie_decodificado.payload }}</span><span class="c-dot">.</span><span class="c-time">{{ cookie_decodificado.carimbo }}</span><span class="c-dot">.</span><span class="c-sig">{{ cookie_decodificado.assinatura }}</span>
+
+                </p>
+
+                <ul class="cookie-legend">
+
+                    <li>
+                        <i class="c-payload"></i>
+                        <strong>dados</strong>: JSON em base64{% if cookie_decodificado.comprimido %} (comprimido){% endif %}.
+                        Não é criptografia!
+                    </li>
+
+                    <li>
+                        <i class="c-time"></i>
+                        <strong>carimbo de tempo</strong>
+                    </li>
+
+                    <li>
+                        <i class="c-sig"></i>
+                        <strong>assinatura</strong> feita com a
+                        <code>secret_key</code>
+                    </li>
+
+                </ul>
+
+                <p class="cookie-size">
+                    Tamanho: {{ cookie|length }} bytes (limite de um
+                    cookie: cerca de 4 KB).
+                </p>
+
+                {% else %}
+
+                <p class="cookie-box">{{ cookie }}</p>
+
+                {% endif %}
+
+                <details>
+
+                    <summary>
+                        O que o navegador leu dentro do cookie
+                    </summary>
+
+                    <pre class="json-box">{{ cookie_decodificado.conteudo if cookie_decodificado else "" }}</pre>
+
+                    <p class="cookie-size">
+                        Isso foi decodificado sem usar a chave secreta.
+                        É por isso que a sessão do Flask é
+                        <em>assinada</em>, mas não <em>criptografada</em>.
+                    </p>
+
+                </details>
+
+            </aside>
+
+        </div>
+
+    </section>
+
+
+    <!-- ====================================================
+         TEMPO DE SESSÃO
+         ==================================================== -->
+
+    <section
+        class="session-block"
+        id="tempo"
+    >
+
+        <span class="section-label">
+            TEMPO DE SESSÃO
+        </span>
+
+        <h2 class="block-title">
+            Temporária × permanente
+        </h2>
+
+        <div id="time-grid">
+
+            <article
+                class="time-card {% if not permanente %}is-active{% endif %}"
+            >
+
+                <h3>Sessão temporária</h3>
+
+                <p>
+                    É o padrão. O cookie não tem data de validade e é
+                    descartado quando o navegador é fechado. Ideal para
+                    computadores compartilhados.
+                </p>
+
+                <code class="op-code">session.permanent = False</code>
+
+                <form
+                    action="{{ url_for('sessao_modo') }}"
+                    method="POST"
+                >
+
+                    <input
+                        type="hidden"
+                        name="modo"
+                        value="temporaria"
+                    >
+
+                    <button
+                        type="submit"
+                        {% if not permanente %}disabled{% endif %}
+                    >
+                        {% if not permanente %}
+                            Em uso agora
+                        {% else %}
+                            Usar temporária
+                        {% endif %}
+                    </button>
+
+                </form>
+
+            </article>
+
+
+            <article
+                class="time-card {% if permanente %}is-active{% endif %}"
+            >
+
+                <h3>Sessão permanente</h3>
+
+                <p>
+                    O cookie recebe uma data de validade
+                    ({{ dias_sessao }} dias aqui) e sobrevive ao fechamento
+                    do navegador. Por padrão, o prazo é renovado a cada
+                    requisição. É o que a caixa
+                    "Manter conectado" do login ativa.
+                </p>
+
+                <code class="op-code">session.permanent = True</code>
+
+                <form
+                    action="{{ url_for('sessao_modo') }}"
+                    method="POST"
+                >
+
+                    <input
+                        type="hidden"
+                        name="modo"
+                        value="permanente"
+                    >
+
+                    <button
+                        type="submit"
+                        {% if permanente %}disabled{% endif %}
+                    >
+                        {% if permanente %}
+                            Em uso agora
+                        {% else %}
+                            Usar permanente
+                        {% endif %}
+                    </button>
+
+                </form>
+
+            </article>
+
+        </div>
+
+        <pre class="snippet">app.permanent_session_lifetime = timedelta(days={{ dias_sessao }})</pre>
+
+    </section>
+
+
+    <!-- ====================================================
+         PASSO A PASSO
+         ==================================================== -->
+
+    <section class="session-block">
+
+        <span class="section-label">
+            NA PRÁTICA
+        </span>
+
+        <h2 class="block-title">
+            Do login até o perfil
+        </h2>
+
+        <ol id="flow-list">
+
+            <li>
+                Você envia e-mail e senha em <code>POST /login</code>.
+            </li>
+
+            <li>
+                O Flask busca o usuário, confere a senha com
+                <code>check_password_hash</code> e grava
+                <code>user_id</code>, <code>email</code> e
+                <code>funcao</code> na sessão.
+            </li>
+
+            <li>
+                Na resposta, ele transforma a sessão em JSON, assina com
+                a <code>secret_key</code> e manda
+                <code>Set-Cookie: session=...</code>.
+            </li>
+
+            <li>
+                O navegador guarda o cookie (por alguns dias se for
+                permanente, ou até fechar se for temporária).
+            </li>
+
+            <li>
+                Em <code>GET /profile/...</code>, o navegador devolve o
+                cookie sozinho.
+            </li>
+
+            <li>
+                O Flask confere a assinatura. Se for válida, recria o
+                <code>session</code> e o código lê
+                <code>session.get("user_id")</code>. Se o cookie tiver sido
+                adulterado, a sessão chega vazia e você volta para o
+                login.
+            </li>
+
+            <li>
+                No <code>/logout</code>, <code>session.clear()</code>
+                apaga tudo.
+            </li>
+
+        </ol>
+
+    </section>
+
+</section>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script
+    src="{{ url_for('static', filename='js/sessao.js') }}"
+></script>
+
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Painel Administrativo - FitnessFY
+{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/crud.css') }}"
+>
+{% endblock %}
+
+{% block content %}
+
+<section class="crud-page crud-page-wide">
+
+    <header class="crud-header">
+
+        <span class="crud-label">ÁREA ADMINISTRATIVA</span>
+
+        <h1>Painel Administrativo - Gestão de Usuários</h1>
+
+        <p>
+            Somente quem tem a função <code>admin</code> vê esta página.
+        </p>
+
+    </header>
+
+
+    <!-- ESTATÍSTICAS -->
+    <div id="stats-grid">
+
+        <div class="stat-card">
+            <strong>{{ stats.total }}</strong>
+            <span>Total de registros</span>
+        </div>
+
+        <div class="stat-card">
+            <strong>{{ stats.ativos }}</strong>
+            <span>Ativos</span>
+        </div>
+
+        <div class="stat-card">
+            <strong>{{ stats.excluidos }}</strong>
+            <span>Excluídos</span>
+        </div>
+
+        <div class="stat-card">
+            <strong>{{ stats.admins }}</strong>
+            <span>Admins ativos</span>
+        </div>
+
+        <div class="stat-card">
+            <strong>{{ stats.comuns }}</strong>
+            <span>Comuns ativos</span>
+        </div>
+
+        <div class="stat-card">
+            <strong>{{ stats.recentes }}</strong>
+            <span>Novos (7 dias)</span>
+        </div>
+
+    </div>
+
+
+    <div id="admin-toolbar">
+
+        <input
+            type="search"
+            id="user-search"
+            placeholder="Buscar por nome ou e-mail"
+            aria-label="Buscar usuário"
+        >
+
+        <a
+            class="primary-link"
+            href="{{ url_for('admin_novo_usuario') }}"
+        >
+            + Novo Usuário
+        </a>
+
+    </div>
+
+
+    <div class="crud-card table-wrap">
+
+        <table id="users-table">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>E-mail</th>
+                    <th>Função</th>
+                    <th>Status</th>
+                    <th>Cadastro</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for u in usuarios %}
+
+                <tr
+                    class="{{ 'is-deleted' if u.excluido else '' }}"
+                    data-busca="{{ (u.nome ~ ' ' ~ u.email)|lower }}"
+                >
+
+                    <td>{{ u.id }}</td>
+
+                    <td>
+                        <span class="user-cell">
+                            <img
+                                class="avatar-mini"
+                                src="{{ url_foto(u) }}"
+                                alt=""
+                            >
+                            {{ u.nome }}
+                        </span>
+                    </td>
+
+                    <td>{{ u.email }}</td>
+
+                    <td>
+                        <span class="role-badge role-{{ u.funcao }}">
+                            {{ u.funcao }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {% if u.excluido %}
+                            <span class="status-badge status-off">Excluído</span>
+                        {% else %}
+                            <span class="status-badge status-on">Ativo</span>
+                        {% endif %}
+                    </td>
+
+                    <td class="muted">{{ u.data_cadastro }}</td>
+
+                    <td class="row-actions">
+
+                        <a
+                            class="ghost-button small"
+                            href="{{ url_for('admin_editar_usuario', user_id=u.id) }}"
+                        >
+                            Editar
+                        </a>
+
+                        {% if u.id != session.get('user_id') %}
+
+                            {% if u.excluido %}
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('admin_reativar_usuario', user_id=u.id) }}"
+                            >
+                                <button
+                                    type="submit"
+                                    class="primary-button small"
+                                >
+                                    Reativar
+                                </button>
+                            </form>
+
+                            {% else %}
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('admin_excluir_usuario', user_id=u.id) }}"
+                                data-nome="{{ u.nome }}"
+                                onsubmit="return confirm('Excluir a conta de ' + this.dataset.nome + '?');"
+                            >
+                                <button
+                                    type="submit"
+                                    class="danger-button small"
+                                >
+                                    Excluir
+                                </button>
+                            </form>
+
+                            {% endif %}
+
+                        {% else %}
+
+                            <span class="muted">você</span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script>
+document.getElementById("user-search").addEventListener("input", function () {
+
+    const termo = this.value.trim().toLowerCase();
+
+    document.querySelectorAll("#users-table tbody tr").forEach(function (linha) {
+        linha.hidden = termo !== "" && !linha.dataset.busca.includes(termo);
+    });
+});
+</script>
+
+{% endblock %}

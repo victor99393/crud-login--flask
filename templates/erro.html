@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ titulo }} - FitnessFY
+{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/crud.css') }}"
+>
+{% endblock %}
+
+{% block content %}
+
+<section id="error-page">
+
+    <div id="error-card">
+
+        <span id="error-icon">{% if status == 401 %}🔒{% elif status == 403 %}🛡️{% endif %}</span>
+        <span id="error-code">{{ status }}</span>
+
+        <h1>{{ titulo }}</h1>
+
+        {% if subtitulo %}
+        <h2 id="error-subtitle">{{ subtitulo }}</h2>
+        {% endif %}
+
+        <p>{{ mensagem }}</p>
+
+        <div id="error-actions">
+
+            {% if status == 401 %}
+
+                <a
+                    class="primary-link"
+                    href="{{ url_for('login') }}"
+                >
+                    Ir para o Login
+                </a>
+
+            {% else %}
+
+                <a
+                    class="primary-link"
+                    href="{{ url_for('index') }}"
+                >
+                    Voltar para o Início
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

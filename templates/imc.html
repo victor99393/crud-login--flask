@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Calculadora de IMC - FitnessFY
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/imc.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/crud.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section id="imc-page">
+
+    <!-- CABEÇALHO -->
+    <section id="imc-header">
+
+        <span id="imc-label">
+            FITNESSFY
+        </span>
+
+        <h1>
+            Calculadora de IMC
+        </h1>
+
+        <p>
+            {% if modo == "usuario" %}
+                Calcule e altere o seu IMC. Os dados ficam salvos no seu perfil.
+            {% else %}
+                Cálculo rápido: nada é salvo.
+                {% if not logado %}
+                    <a href="{{ url_for('login') }}">Entre</a> para guardar seu IMC.
+                {% endif %}
+            {% endif %}
+        </p>
+
+    </section>
+
+
+    {% if resultado %}
+
+    <!-- RESULTADO DO IMC -->
+    <section id="imc-result-card">
+
+        <div id="imc-result-top">
+
+            <div>
+                <span class="result-label">SEU IMC</span>
+                <strong id="imc-value">{{ resultado.imc }}</strong>
+            </div>
+
+            <span id="imc-badge">{{ resultado.classificacao }}</span>
+
+        </div>
+
+        <div id="imc-scale-container">
+
+            <div id="imc-scale">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <div
+                    id="imc-marker"
+                    style="left: {{ resultado.marcador }}%;"
+                ></div>
+            </div>
+
+            <div id="imc-scale-labels">
+                <span>Abaixo</span>
+                <span>Normal</span>
+                <span>Sobrepeso</span>
+                <span>Obesidade</span>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- DADOS -->
+    <section id="imc-information">
+
+        <article class="imc-info-card">
+            <span class="imc-info-icon">⚖️</span>
+            <div>
+                <span class="imc-info-label">PESO</span>
+                <strong>{{ peso }} kg</strong>
+            </div>
+        </article>
+
+        <article class="imc-info-card">
+            <span class="imc-info-icon">📏</span>
+            <div>
+                <span class="imc-info-label">ALTURA</span>
+                <strong>{{ altura }} m</strong>
+            </div>
+        </article>
+
+        <article class="imc-info-card">
+            <span class="imc-info-icon">🎂</span>
+            <div>
+                <span class="imc-info-label">IDADE</span>
+                <strong>{{ idade if idade else "—" }}{% if idade %} anos{% endif %}</strong>
+            </div>
+        </article>
+
+    </section>
+
+
+    <!-- PESO DE REFERÊNCIA -->
+    <section id="ideal-weight-card">
+
+        <div class="section-heading">
+            <span class="section-icon">⚖️</span>
+            <div>
+                <h2>Faixa de peso de referência</h2>
+                <p>Calculada a partir da sua altura.</p>
+            </div>
+        </div>
+
+        <div id="ideal-weight">
+            <strong>{{ resultado.peso_min }} kg</strong>
+            <span>até</span>
+            <strong>{{ resultado.peso_max }} kg</strong>
+        </div>
+
+    </section>
+
+
+    <!-- GORDURA CORPORAL -->
+    <section id="body-fat-card">
+
+        <div class="section-heading">
+            <span class="section-icon">📊</span>
+            <div>
+                <h2>Estimativa de gordura corporal</h2>
+                <p>Estimativa baseada no método de Deurenberg.</p>
+            </div>
+        </div>
+
+        <div id="body-fat-result">
+
+            {% if resultado.gordura is not none %}
+                <strong>{{ resultado.gordura }}%</strong>
+            {% else %}
+                <strong>—</strong>
+            {% endif %}
+
+            {% if resultado.gordura_classificacao %}
+                <span>{{ resultado.gordura_classificacao }}</span>
+            {% else %}
+                <span>Informe idade e sexo para estimar.</span>
+            {% endif %}
+
+        </div>
+
+    </section>
+
+
+    <!-- RECOMENDAÇÃO -->
+    <section id="recommendation-card">
+
+        <span id="recommendation-icon">💡</span>
+
+        <div>
+            <h2>Recomendação</h2>
+            <p>{{ resultado.recomendacao }}</p>
+        </div>
+
+    </section>
+
+
+    {# Quem está logado pode guardar um cálculo rápido no perfil. #}
+    {% if modo == "visitante" and logado %}
+
+    <form
+        method="POST"
+        action="{{ url_for('imc_pagina') }}"
+        id="imc-save-box"
+    >
+
+        <p>Quer guardar estes dados no seu perfil?</p>
+
+        <input type="hidden" name="peso" value="{{ peso }}">
+        <input type="hidden" name="altura" value="{{ altura }}">
+        {% if idade %}<input type="hidden" name="idade" value="{{ idade }}">{% endif %}
+        {% if sexo %}<input type="hidden" name="sexo" value="{{ sexo }}">{% endif %}
+
+        <button type="submit" class="primary-button">
+            Salvar no meu perfil
+        </button>
+
+    </form>
+
+    {% endif %}
+
+    {% elif modo == "usuario" and not erro %}
+
+    <p id="imc-empty">
+        Você ainda não tem peso e altura salvos. Preencha os dados
+        abaixo para calcular o seu IMC.
+    </p>
+
+    {% endif %}
+
+
+    <!-- =====================================================
+         CALCULAR / ALTERAR
+         ===================================================== -->
+
+    <section id="imc-calculator">
+
+        <div id="calculator-header">
+
+            <span id="calculator-label">IMC</span>
+
+            <h2>
+                {% if modo == "usuario" %}
+                    Alterar meus dados e recalcular
+                {% else %}
+                    Calcular novamente
+                {% endif %}
+            </h2>
+
+            <p>
+                {% if logado %}
+                    Ao calcular, peso, altura, idade, sexo e IMC são
+                    atualizados no seu perfil.
+                {% else %}
+                    Informe seus dados para calcular.
+                {% endif %}
+            </p>
+
+        </div>
+
+        <form
+            id="imc-form"
+            {% if logado %}
+            method="POST"
+            action="{{ url_for('imc_pagina') }}"
+            {% endif %}
+            novalidate
+        >
+
+            <div class="imc-form-group">
+                <label for="peso">Peso (kg)</label>
+                <input
+                    type="number"
+                    id="peso"
+                    name="peso"
+                    step="0.1"
+                    min="1"
+                    max="500"
+                    placeholder="Ex.: 70"
+                    value="{{ form.get('peso', '') }}"
+                    required
+                >
+            </div>
+
+            <div class="imc-form-group">
+                <label for="altura">Altura (m)</label>
+                <input
+                    type="number"
+                    id="altura"
+                    name="altura"
+                    step="0.01"
+                    min="0.5"
+                    max="2.5"
+                    placeholder="Ex.: 1.75"
+                    value="{{ form.get('altura', '') }}"
+                    required
+                >
+            </div>
+
+            <div class="imc-form-group">
+                <label for="idade">Idade</label>
+                <input
+                    type="number"
+                    id="idade"
+                    name="idade"
+                    min="1"
+                    max="120"
+                    placeholder="Ex.: 18"
+                    value="{{ form.get('idade', '') }}"
+                    required
+                >
+            </div>
+
+            <div class="imc-form-group">
+                <label for="sexo">Sexo (opcional)</label>
+                <select id="sexo" name="sexo">
+                    <option value="">Prefiro não informar</option>
+                    <option
+                        value="masculino"
+                        {% if form.get('sexo') == "masculino" %}selected{% endif %}
+                    >Masculino</option>
+                    <option
+                        value="feminino"
+                        {% if form.get('sexo') == "feminino" %}selected{% endif %}
+                    >Feminino</option>
+                </select>
+            </div>
+
+            <p id="imc-error" role="alert">{{ erro or "" }}</p>
+
+            <button
+                type="submit"
+                id="imc-submit"
+            >
+                {% if logado %}Calcular e salvar{% else %}Calcular IMC{% endif %}
+                <span>→</span>
+            </button>
+
+        </form>
+
+    </section>
+
+
+    {% if logado %}
+        <a href="{{ url_for('profile') }}" id="back-profile">
+            ← Voltar para o perfil
+        </a>
+    {% else %}
+        <a href="{{ url_for('index') }}" id="back-profile">
+            ← Voltar para o início
+        </a>
+    {% endif %}
+
+</section>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("imc-form");
+    const erro = document.getElementById("imc-error");
+    const logado = {{ "true" if logado else "false" }};
+
+    form.addEventListener("submit", function (event) {
+
+        event.preventDefault();
+
+        erro.textContent = "";
+
+        const peso = parseFloat(form.peso.value.replace(",", "."));
+        const altura = parseFloat(form.altura.value.replace(",", "."));
+        const idade = parseInt(form.idade.value, 10);
+
+        if (isNaN(peso) || isNaN(altura) || isNaN(idade)) {
+            erro.textContent = "Preencha peso, altura e idade.";
+            return;
+        }
+
+        if (peso < 1 || peso > 500) {
+            erro.textContent = "Informe um peso entre 1 e 500 kg.";
+            return;
+        }
+
+        if (altura < 0.5 || altura > 2.5) {
+            erro.textContent = "Informe uma altura entre 0,50 e 2,50 m.";
+            return;
+        }
+
+        if (idade < 1 || idade > 120) {
+            erro.textContent = "Informe uma idade entre 1 e 120 anos.";
+            return;
+        }
+
+        // Logado: envia o formulário (POST) e o servidor salva.
+        if (logado) {
+            form.submit();
+            return;
+        }
+
+        // Visitante: apenas calcula, nada é salvo.
+        let url = "/imc/" + encodeURIComponent(peso) +
+                  "/" + encodeURIComponent(altura) +
+                  "?idade=" + encodeURIComponent(idade);
+
+        if (form.sexo.value) {
+            url += "&sexo=" + encodeURIComponent(form.sexo.value);
+        }
+
+        window.location.href = url;
+    });
+});
+</script>
+
+{% endblock %}

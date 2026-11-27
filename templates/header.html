@@ -1,0 +1,34 @@
+{# O objeto "session" do Flask está disponível em qualquer template. #}
+{% set logado = session.get('user_id') %}
+
+<header id="site-header">
+    <nav>
+
+        <a href="{{ url_for('index') }}">Início</a>
+
+        <a href="{{ url_for('about') }}">Sobre</a>
+
+        <a href="{{ url_for('sessao') }}">Sessão</a>
+
+        {% if logado %}
+
+            <a href="{{ url_for('imc_pagina') }}">Meu IMC</a>
+
+            <a href="{{ url_for('profile') }}">Perfil</a>
+
+            {% if session.get('funcao') == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}">Admin</a>
+            {% endif %}
+
+            <a href="{{ url_for('logout') }}">Sair</a>
+
+        {% else %}
+
+            <a href="{{ url_for('login') }}">Login</a>
+
+            <a href="{{ url_for('cadastro') }}">Cadastrar</a>
+
+        {% endif %}
+
+    </nav>
+</header>

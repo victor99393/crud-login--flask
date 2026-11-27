@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Editar perfil - FitnessFY
+{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/crud.css') }}"
+>
+{% endblock %}
+
+{% block content %}
+
+<section class="crud-page">
+
+    <header class="crud-header">
+
+        <span class="crud-label">MEU PERFIL</span>
+
+        <h1>Atualizar dados do usuário</h1>
+
+        <p>
+            Altere nome, e-mail, foto ou redefina sua senha.
+            Peso, altura e IMC são alterados em
+            <a href="{{ url_for('imc_pagina') }}">Meu IMC</a>.
+        </p>
+
+    </header>
+
+
+    <form
+        method="POST"
+        action="{{ url_for('editar_perfil') }}"
+        enctype="multipart/form-data"
+        class="crud-card crud-form"
+        id="edit-form"
+    >
+
+        {% if erro %}
+        <p class="form-error" role="alert">{{ erro }}</p>
+        {% endif %}
+
+        <div class="avatar-row">
+
+            <img
+                class="avatar-preview"
+                src="{{ url_foto(usuario) }}"
+                alt="Foto de perfil"
+            >
+
+            <label class="field">
+                Trocar foto (PNG, JPG, GIF ou WEBP, até 2 MB)
+                <input
+                    type="file"
+                    name="foto"
+                    accept="image/png,image/jpeg,image/gif,image/webp"
+                >
+            </label>
+
+        </div>
+
+        <div class="form-grid">
+
+            <label class="field field-wide">
+                Nome
+                <input
+                    type="text"
+                    name="nome"
+                    value="{{ form.get('nome', '') }}"
+                    maxlength="80"
+                    required
+                >
+            </label>
+
+            <label class="field field-wide">
+                Usuário / E-mail
+                <input
+                    type="email"
+                    name="email"
+                    value="{{ form.get('email', '') }}"
+                    maxlength="120"
+                    required
+                >
+            </label>
+
+            <label class="field">
+                Função
+                <input
+                    type="text"
+                    value="{{ usuario.funcao|capitalize }}"
+                    disabled
+                >
+            </label>
+
+            <label class="field">
+                Data de cadastro
+                <input
+                    type="text"
+                    value="{{ usuario.data_cadastro }}"
+                    disabled
+                >
+            </label>
+
+        </div>
+
+
+        <h2 class="crud-subtitle">Nova senha (deixe em branco para manter)</h2>
+
+        <p class="crud-hint">
+            A senha é salva apenas como hash (pbkdf2:sha256).
+        </p>
+
+        <div class="form-grid">
+
+            <label class="field">
+                Senha atual
+                <input
+                    type="password"
+                    name="senha_atual"
+                    autocomplete="current-password"
+                >
+            </label>
+
+            <label class="field">
+                Nova senha
+                <input
+                    type="password"
+                    name="nova_senha"
+                    minlength="6"
+                    autocomplete="new-password"
+                >
+            </label>
+
+        </div>
+
+
+        <div class="form-actions">
+
+            <button
+                type="submit"
+                class="primary-button"
+            >
+                Salvar alterações
+            </button>
+
+            <a
+                class="ghost-button"
+                href="{{ url_for('profile') }}"
+            >
+                Cancelar
+            </a>
+
+        </div>
+
+    </form>
+
+
+    <!-- EXCLUSÃO LÓGICA -->
+    <form
+        method="POST"
+        action="{{ url_for('excluir_conta') }}"
+        class="crud-card crud-form danger-zone"
+        onsubmit="return confirm('Excluir sua conta? Você será desconectado e não poderá mais entrar.');"
+    >
+
+        <h2 class="crud-subtitle">Excluir conta</h2>
+
+        <p class="crud-hint">
+            Sua conta é desativada (exclusão lógica): você é desconectado
+            e não consegue mais entrar. Um administrador pode reativá-la.
+            Confirme com a sua senha.
+        </p>
+
+        <div class="form-grid">
+
+            <label class="field field-wide">
+                Senha
+                <input
+                    type="password"
+                    name="senha"
+                    autocomplete="current-password"
+                    required
+                >
+            </label>
+
+        </div>
+
+        <div class="form-actions">
+
+            <button
+                type="submit"
+                class="danger-button"
+            >
+                Excluir conta
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
